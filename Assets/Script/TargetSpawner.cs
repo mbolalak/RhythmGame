@@ -19,6 +19,7 @@ namespace OsuLowBudget.Gameplay
         [SerializeField] private float approachTimeMs = 800f;
         [SerializeField] private AudioManager audioManager;
         [SerializeField] private AudioSource bgmAudioSource;
+        [SerializeField] private GameManager gameManager;
         [SerializeField] private bool autoLoadOnStart = true;
 
         [Header("Prefabs")]
@@ -110,7 +111,13 @@ namespace OsuLowBudget.Gameplay
                     return;
                 }
 
-                Instantiate(targetCirclePrefab, startWorldPos, Quaternion.identity, transform);
+                GameObject circleObj = Instantiate(targetCirclePrefab, startWorldPos, Quaternion.identity, transform);
+                if (circleObj.TryGetComponent(out TargetCircle targetCircle))
+                {
+                    GameManager resolvedGameManager = gameManager != null ? gameManager : GameManager.Instance;
+                    targetCircle.Initialize(note.timeMs, approachTimeMs, resolvedGameManager, audioManager);
+                }
+
                 return;
             }
 
