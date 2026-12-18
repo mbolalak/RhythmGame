@@ -25,7 +25,7 @@ namespace OsuLowBudget.Gameplay
         private const float DefaultSliderTickRate = 1f;
         private const float DefaultBeatLengthMs = 500f;
 
-        [SerializeField] private string defaultBeatmapPath = "Songs/Renai Circulation/beatmap.osu";
+        [SerializeField] private string defaultBeatmapPath = "Songs/Fallen Down/toby fox - Fallen Down (Kyrian) [Normal].osu";
 
         /// <summary>
         /// Memuat dan mem-parse daftar note beatmap default yang diatur di Inspector.
@@ -110,6 +110,85 @@ namespace OsuLowBudget.Gameplay
             beatmap.beatmapRelativePath = normalizedPath;
             string folder = Path.GetDirectoryName(normalizedPath);
             beatmap.songFolderRelativePath = string.IsNullOrEmpty(folder) ? string.Empty : folder.Replace('\\', '/');
+
+            if (!string.IsNullOrWhiteSpace(beatmap.audioFilename))
+            {
+                beatmap.audioRelativePath = ResolveRelativeAssetPath(beatmap.songFolderRelativePath, beatmap.audioFilename);
+            }
+
+            if (!string.IsNullOrWhiteSpace(beatmap.backgroundFilename))
+            {
+                beatmap.backgroundRelativePath = ResolveRelativeAssetPath(beatmap.songFolderRelativePath, beatmap.backgroundFilename);
+            }
+
+            return beatmap;
+        }
+
+        /// <summary>
+        /// Membaca header beatmap (.osu) dari StreamingAssets secara cepat tanpa mem-parse HitObjects untuk daftar Song Select.
+        /// </summary>
+        public static BeatmapData ParseBeatmapHeaderFromStreamingAssets(string relativeFilePath)
+        {
+            if (string.IsNullOrWhiteSpace(relativeFilePath))
+            {
+                return new BeatmapData();
+            }
+
+            string normalizedPath = relativeFilePath.TrimStart('/', '\\').Replace('\\', '/');
+            string fullPath = Path.Combine(Application.streamingAssetsPath, normalizedPath);
+            if (!File.Exists(fullPath))
+            {
+                return new BeatmapData();
+            }
+
+            BeatmapData beatmap = new BeatmapData
+            {
+                sliderMultiplier = DefaultSliderMultiplier,
+                sliderTickRate = DefaultSliderTickRate,
+                beatmapRelativePath = normalizedPath
+            };
+
+            string folder = Path.GetDirectoryName(normalizedPath);
+            beatmap.songFolderRelativePath = string.IsNullOrEmpty(folder) ? string.Empty : folder.Replace('\\', '/');
+
+            string currentSection = string.Empty;
+            foreach (string rawLine in File.ReadLines(fullPath))
+            {
+                string line = rawLine.Trim();
+                if (string.IsNullOrEmpty(line) || line.StartsWith("//", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (line.StartsWith("[", StringComparison.Ordinal) && line.EndsWith("]", StringComparison.Ordinal))
+                {
+                    currentSection = line;
+                    if (string.Equals(currentSection, "[TimingPoints]", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(currentSection, "[HitObjects]", StringComparison.OrdinalIgnoreCase))
+                    {
+                        break;
+                    }
+
+                    continue;
+                }
+
+                if (string.Equals(currentSection, "[General]", StringComparison.OrdinalIgnoreCase))
+                {
+                    ParseGeneralLine(line, beatmap);
+                }
+                else if (string.Equals(currentSection, "[Metadata]", StringComparison.OrdinalIgnoreCase))
+                {
+                    ParseMetadataLine(line, beatmap);
+                }
+                else if (string.Equals(currentSection, "[Difficulty]", StringComparison.OrdinalIgnoreCase))
+                {
+                    ParseDifficultyLine(line, beatmap);
+                }
+                else if (string.Equals(currentSection, "[Events]", StringComparison.OrdinalIgnoreCase))
+                {
+                    ParseEventLine(line, beatmap);
+                }
+            }
 
             if (!string.IsNullOrWhiteSpace(beatmap.audioFilename))
             {
@@ -261,6 +340,8 @@ namespace OsuLowBudget.Gameplay
             List<NoteData> notes = new List<NoteData>(parsedEntries.Count);
             int colorCount = beatmap.comboColors.Count;
             int currentColorIndex = 0;
+            int currentComboNumber = 1;
+            bool previousWasSpinner = false;
 
             for (int i = 0; i < parsedEntries.Count; i++)
             {
@@ -268,13 +349,21 @@ namespace OsuLowBudget.Gameplay
                 if (i == 0)
                 {
                     currentColorIndex = 0;
+                    currentComboNumber = 1;
                 }
-                else if (entry.note.isNewCombo)
+                else if (entry.note.isNewCombo || previousWasSpinner)
                 {
                     currentColorIndex = (currentColorIndex + 1 + entry.colorSkip) % colorCount;
+                    currentComboNumber = 1;
+                }
+                else
+                {
+                    currentComboNumber++;
                 }
 
                 entry.note.comboColorIndex = currentColorIndex;
+                entry.note.comboNumber = currentComboNumber;
+                previousWasSpinner = entry.note.noteType == NoteType.Spinner;
                 notes.Add(entry.note);
             }
 
@@ -374,6 +463,11 @@ namespace OsuLowBudget.Gameplay
                      int.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out int previewTime))
             {
                 beatmap.previewTimeMs = previewTime;
+            }
+            else if (string.Equals(key, "Mode", StringComparison.OrdinalIgnoreCase) &&
+                     int.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out int mode))
+            {
+                beatmap.mode = mode;
             }
         }
 

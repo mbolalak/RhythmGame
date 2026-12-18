@@ -148,6 +148,156 @@ namespace OsuLowBudget.Gameplay
             return false;
         }
 
+        /// <summary>
+        /// Mendeteksi apakah tombol Pause (Escape) baru ditekan pada frame ini.
+        /// </summary>
+        public static bool IsPausePressedThisFrame()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                return true;
+            }
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                return true;
+            }
+#endif
+            return false;
+        }
+
+        /// <summary>
+        /// Mengembalikan true jika tombol K1 (Z) sedang ditahan.
+        /// </summary>
+        public static bool IsPrimaryKeyHeld()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (Keyboard.current != null && IsKeyHeld(Keyboard.current, PrimaryKey))
+            {
+                return true;
+            }
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (Input.GetKey(LegacyPrimaryKey))
+            {
+                return true;
+            }
+#endif
+            return false;
+        }
+
+        /// <summary>
+        /// Mengembalikan true jika tombol K2 (X) sedang ditahan.
+        /// </summary>
+        public static bool IsSecondaryKeyHeld()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (Keyboard.current != null && IsKeyHeld(Keyboard.current, SecondaryKey))
+            {
+                return true;
+            }
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (Input.GetKey(LegacySecondaryKey))
+            {
+                return true;
+            }
+#endif
+            return false;
+        }
+
+        /// <summary>
+        /// Mengembalikan true jika klik kiri mouse (M1) sedang ditahan dan input mouse diizinkan.
+        /// </summary>
+        public static bool IsMouseLeftHeld()
+        {
+            if (!AllowMouseButtons)
+            {
+                return false;
+            }
+
+#if ENABLE_INPUT_SYSTEM
+            if (Mouse.current != null && Mouse.current.leftButton.isPressed)
+            {
+                return true;
+            }
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (Input.GetMouseButton(0))
+            {
+                return true;
+            }
+#endif
+            return false;
+        }
+
+        /// <summary>
+        /// Mengembalikan true jika tombol K1 (Z) baru ditekan pada frame ini.
+        /// </summary>
+        public static bool IsPrimaryKeyPressedThisFrame()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (Keyboard.current != null && IsKeyPressedThisFrame(Keyboard.current, PrimaryKey))
+            {
+                return true;
+            }
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (Input.GetKeyDown(LegacyPrimaryKey))
+            {
+                return true;
+            }
+#endif
+            return false;
+        }
+
+        /// <summary>
+        /// Mengembalikan true jika tombol K2 (X) baru ditekan pada frame ini.
+        /// </summary>
+        public static bool IsSecondaryKeyPressedThisFrame()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (Keyboard.current != null && IsKeyPressedThisFrame(Keyboard.current, SecondaryKey))
+            {
+                return true;
+            }
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (Input.GetKeyDown(LegacySecondaryKey))
+            {
+                return true;
+            }
+#endif
+            return false;
+        }
+
+        /// <summary>
+        /// Mengembalikan true jika klik kiri mouse (M1) baru ditekan pada frame ini.
+        /// </summary>
+        public static bool IsMouseLeftPressedThisFrame()
+        {
+            if (!AllowMouseButtons)
+            {
+                return false;
+            }
+
+#if ENABLE_INPUT_SYSTEM
+            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                return true;
+            }
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (Input.GetMouseButtonDown(0))
+            {
+                return true;
+            }
+#endif
+            return false;
+        }
+
 #if ENABLE_INPUT_SYSTEM
         private static bool IsKeyPressedThisFrame(Keyboard keyboard, Key key)
         {

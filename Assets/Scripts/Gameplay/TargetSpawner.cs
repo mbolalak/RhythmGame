@@ -15,7 +15,7 @@ namespace OsuLowBudget.Gameplay
         private const float OsuAspect = OsuWidth / OsuHeight;
 
         [Header("Beatmap & Audio")]
-        [SerializeField] private string beatmapRelativePath = "Songs/Renai Circulation/beatmap.osu";
+        [SerializeField] private string beatmapRelativePath = "Songs/Fallen Down/toby fox - Fallen Down (Kyrian) [Normal].osu";
         [SerializeField] private float approachTimeMs = 800f;
         [SerializeField] private AudioManager audioManager;
         [SerializeField] private AudioSource bgmAudioSource;
@@ -47,6 +47,7 @@ namespace OsuLowBudget.Gameplay
 
         public BeatmapData CurrentBeatmap { get; private set; }
         public string BeatmapRelativePath => beatmapRelativePath;
+        public float ApproachTimeMs => approachTimeMs;
 
         /// <summary>
         /// Mengembalikan true jika seluruh note pada beatmap sudah selesai di-spawn dan tidak ada note aktif tersisa.
@@ -77,6 +78,12 @@ namespace OsuLowBudget.Gameplay
         /// </summary>
         private void Update()
         {
+            GameManager resolvedGm = gameManager != null ? gameManager : GameManager.Instance;
+            if (resolvedGm != null && resolvedGm.CurrentState != GameState.Playing)
+            {
+                return;
+            }
+
             if (notes == null || nextNoteIndex >= notes.Count)
             {
                 return;
@@ -228,7 +235,7 @@ namespace OsuLowBudget.Gameplay
                 if (circleObj.TryGetComponent(out TargetCircle targetCircle))
                 {
                     targetCircle.Initialize(note.timeMs, approachTimeMs, resolvedGameManager, audioManager, sortingOrderBase);
-                    targetCircle.ConfigureStyleAndAudio(comboColor, note.hitSound);
+                    targetCircle.ConfigureStyleAndAudio(comboColor, note.hitSound, note.comboNumber);
                 }
 
                 lastSpawnedWasSpinner = false;
@@ -257,6 +264,7 @@ namespace OsuLowBudget.Gameplay
                         audioManager,
                         sortingOrderBase);
                     sliderComponent.ConfigureComboColor(comboColor);
+                    sliderComponent.ConfigureComboNumber(note.comboNumber);
                 }
                 else
                 {

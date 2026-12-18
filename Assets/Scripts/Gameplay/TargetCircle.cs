@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 
 namespace OsuLowBudget.Gameplay
@@ -31,6 +32,7 @@ namespace OsuLowBudget.Gameplay
         private SpriteRenderer mainRenderer;
         private SpriteRenderer overlayRenderer;
         private SpriteRenderer approachRenderer;
+        private TextMeshPro comboNumberText;
         private Color baseColor = Color.white;
         private Color overlayBaseColor = new Color(1f, 1f, 1f, 0.85f);
         private bool hasCustomColor;
@@ -66,9 +68,9 @@ namespace OsuLowBudget.Gameplay
         }
 
         /// <summary>
-        /// Mengatur warna combo dan tipe hitsound (Normal/Whistle/Finish/Clap) pada circle.
+        /// Mengatur warna combo, tipe hitsound (Normal/Whistle/Finish/Clap), dan nomor combo di tengah circle.
         /// </summary>
-        public void ConfigureStyleAndAudio(Color comboColor, HitSoundType noteHitSound)
+        public void ConfigureStyleAndAudio(Color comboColor, HitSoundType noteHitSound, int comboNumber = 1)
         {
             hitSound = noteHitSound == HitSoundType.None ? HitSoundType.Normal : noteHitSound;
             baseColor = comboColor;
@@ -83,6 +85,51 @@ namespace OsuLowBudget.Gameplay
             {
                 mainRenderer.color = baseColor;
             }
+
+            comboNumberText = EnsureComboNumberText(transform, comboNumberText, comboNumber, sortingOrderBase + 6);
+        }
+
+        internal static TextMeshPro EnsureComboNumberText(Transform parent, TextMeshPro existing, int comboNumber, int sortingOrder)
+        {
+            if (parent == null)
+            {
+                return existing;
+            }
+
+            TextMeshPro tmp = existing;
+            if (tmp == null)
+            {
+                Transform child = parent.Find("ComboNumber");
+                GameObject numObj = child != null ? child.gameObject : new GameObject("ComboNumber");
+                if (child == null)
+                {
+                    numObj.transform.SetParent(parent, false);
+                }
+
+                tmp = numObj.GetComponent<TextMeshPro>();
+                if (tmp == null)
+                {
+                    tmp = numObj.AddComponent<TextMeshPro>();
+                }
+            }
+
+            tmp.text = Mathf.Max(1, comboNumber).ToString();
+            tmp.fontSize = 4.2f;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = Color.white;
+            tmp.sortingOrder = sortingOrder;
+            tmp.gameObject.SetActive(true);
+
+            RectTransform rect = tmp.rectTransform;
+            if (rect != null)
+            {
+                rect.sizeDelta = new Vector2(1.4f, 1.4f);
+                rect.localPosition = new Vector3(0f, 0f, -0.01f);
+                rect.localScale = Vector3.one;
+            }
+
+            return tmp;
         }
 
         /// <summary>
@@ -128,6 +175,11 @@ namespace OsuLowBudget.Gameplay
             if (approachRenderer != null)
             {
                 approachRenderer.sortingOrder = sortingOrderBase + 7;
+            }
+
+            if (comboNumberText != null)
+            {
+                comboNumberText.sortingOrder = sortingOrderBase + 6;
             }
         }
 
@@ -323,6 +375,11 @@ namespace OsuLowBudget.Gameplay
             isAnimatingExit = true;
             isMissExit = judgment == JudgmentType.Miss;
             exitElapsed = 0f;
+
+            if (!isMissExit && comboNumberText != null)
+            {
+                comboNumberText.gameObject.SetActive(false);
+            }
         }
 
         /// <summary>
@@ -356,6 +413,13 @@ namespace OsuLowBudget.Gameplay
                 Color oc = overlayBaseColor;
                 oc.a = Mathf.Lerp(overlayBaseColor.a, 0f, progress);
                 overlayRenderer.color = oc;
+            }
+
+            if (comboNumberText != null && comboNumberText.gameObject.activeSelf)
+            {
+                Color nc = comboNumberText.color;
+                nc.a = Mathf.Lerp(1f, 0f, progress);
+                comboNumberText.color = nc;
             }
 
             if (progress >= 1f)

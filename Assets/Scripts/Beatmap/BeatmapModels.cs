@@ -72,6 +72,7 @@ namespace OsuLowBudget.Gameplay
         public List<SliderEventData> sliderEvents;
         public bool isNewCombo;
         public int comboColorIndex;
+        public int comboNumber = 1;
         public HitSoundType hitSound = HitSoundType.Normal;
         public List<HitSoundType> edgeSounds;
 
@@ -140,6 +141,7 @@ namespace OsuLowBudget.Gameplay
         public string audioRelativePath;
         public float audioLeadInMs;
         public int previewTimeMs;
+        public int mode;
         public string title;
         public string artist;
         public string creator;

@@ -40,8 +40,24 @@ namespace OsuLowBudget.Gameplay
         private Camera mainCamera;
         private float currentScaleMultiplier = 1f;
         private float currentMenuScale = 1f;
+        private float userCursorScaleMultiplier = 1f;
+        private float baseTrailWidthMultiplier = -1f;
         private bool wasPlaying;
         private bool hasApplicationFocus = true;
+
+        public float UserCursorScaleMultiplier => userCursorScaleMultiplier;
+
+        /// <summary>
+        /// Mengatur pengali ukuran kursor sesuai preferensi pemain (0.6x sampai 1.8x).
+        /// </summary>
+        public void SetCursorScaleMultiplier(float multiplier)
+        {
+            userCursorScaleMultiplier = Mathf.Clamp(multiplier, 0.6f, 1.8f);
+            if (trailRenderer != null && baseTrailWidthMultiplier > 0f)
+            {
+                trailRenderer.widthMultiplier = baseTrailWidthMultiplier * userCursorScaleMultiplier;
+            }
+        }
 
         /// <summary>
         /// Menyiapkan komponen gameplay cursor, tekstur trail, aura glow, dan overlay menu cursor.
@@ -50,6 +66,7 @@ namespace OsuLowBudget.Gameplay
         {
             cursorRenderer = GetComponent<SpriteRenderer>();
             trailRenderer = GetComponent<TrailRenderer>();
+            baseTrailWidthMultiplier = trailRenderer != null ? trailRenderer.widthMultiplier : -1f;
 
             if (trailTexture != null && trailRenderer != null && trailRenderer.sharedMaterial != null)
             {
@@ -327,7 +344,7 @@ namespace OsuLowBudget.Gameplay
                     1f - Mathf.Exp(-scaleReturnSpeed * Time.unscaledDeltaTime));
             }
 
-            transform.localScale = Vector3.one * (baseScale * currentScaleMultiplier);
+            transform.localScale = Vector3.one * (baseScale * userCursorScaleMultiplier * currentScaleMultiplier);
         }
 
         /// <summary>
@@ -342,7 +359,8 @@ namespace OsuLowBudget.Gameplay
 
             float uiScale = Mathf.Clamp(Screen.height / 1080f, 0.5f, 2f);
             float aspect = menuCursorSprite.rect.width / Mathf.Max(1f, menuCursorSprite.rect.height);
-            float heightPx = menuCursorHeight * uiScale;
+            float menuScaleFactor = Mathf.Lerp(1f, userCursorScaleMultiplier, 0.5f);
+            float heightPx = menuCursorHeight * menuScaleFactor * uiScale;
             menuCursorRect.sizeDelta = new Vector2(heightPx * aspect, heightPx);
 
             Vector2 screenPos = GameplayInput.GetPointerScreenPosition();

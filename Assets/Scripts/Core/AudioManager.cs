@@ -27,6 +27,11 @@ namespace OsuLowBudget.Gameplay
         [SerializeField] private AudioClip comboBreakSound;
         [SerializeField] private AudioClip uiHoverSound;
         [SerializeField] private AudioClip uiClickSound;
+        [SerializeField] private AudioClip welcomeSound;
+        [SerializeField] private AudioClip failSound;
+        [SerializeField] private AudioClip selectDifficultySound;
+        [SerializeField] private AudioClip menuBackSound;
+        [SerializeField] private AudioClip seeyaSound;
 
         [Header("Timing Sync")]
         [SerializeField] private float leadInMs = 1000f;
@@ -44,12 +49,29 @@ namespace OsuLowBudget.Gameplay
         private bool pendingPlayOnLoaded;
         private bool pendingLoop;
         private float? pendingLeadInOverrideMs;
+        private bool pendingPreviewOnLoaded;
+        private float pendingPreviewTimeMs;
+        private bool isPreviewPlaying;
+        private float previewTargetVolume = 0.45f;
+        private float gameplayBgmVolume = 1f;
 
         public AudioSource BgmSource => bgmSource;
         public bool IsBgmPlaying => bgmSource != null && bgmSource.isPlaying;
         public bool IsSongRunning => isSongSessionActive && !isPaused;
         public bool IsPaused => isPaused;
         public bool HasSongStartedPlayback => isSongSessionActive && AudioSettings.dspTime >= dspStartTime;
+        public float BgmVolume => gameplayBgmVolume;
+        public float SfxVolume => sfxSource != null ? sfxSource.volume : 1f;
+        public float AudioOffsetMs => audioOffsetMs;
+        public float SongLengthSec => bgmSource != null && bgmSource.clip != null ? bgmSource.clip.length : 0f;
+        public float SongElapsedSec => isSongSessionActive ? Mathf.Clamp(BgmTimeMs / 1000f, 0f, SongLengthSec) : 0f;
+        public float SongProgressNormalized => (isSongSessionActive && SongLengthSec > 0.01f)
+            ? Mathf.Clamp01((BgmTimeMs / 1000f) / SongLengthSec)
+            : 0f;
+        public AudioClip SelectDifficultyClip => selectDifficultySound;
+        public AudioClip MenuBackClip => menuBackSound;
+        public AudioClip SeeyaClip => seeyaSound;
+        public float WelcomeSoundDuration => welcomeSound != null ? welcomeSound.length : 0f;
 
         /// <summary>
         /// Mengembalikan true hanya ketika BGM benar-benar selesai diputar (bukan saat sedang pause).
@@ -84,6 +106,10 @@ namespace OsuLowBudget.Gameplay
                 bgmSource = gameObject.AddComponent<AudioSource>();
                 bgmSource.playOnAwake = false;
             }
+            else if (bgmSource.volume > 0.01f)
+            {
+                gameplayBgmVolume = bgmSource.volume;
+            }
 
             if (sfxSource == null)
             {
@@ -91,7 +117,19 @@ namespace OsuLowBudget.Gameplay
                 sfxSource.playOnAwake = false;
             }
 
+#if UNITY_EDITOR
+            ResolveEditorMenuAndFailClips();
+#endif
             EnsureProceduralClips();
+        }
+
+        private void Update()
+        {
+            if (isPreviewPlaying && bgmSource != null && bgmSource.isPlaying)
+            {
+                float targetVol = gameplayBgmVolume * previewTargetVolume;
+                bgmSource.volume = Mathf.MoveTowards(bgmSource.volume, targetVol, Time.unscaledDeltaTime * 0.6f);
+            }
         }
 
         /// <summary>
@@ -417,9 +455,82 @@ namespace OsuLowBudget.Gameplay
 
             loadingBgmRelativePath = normalizedPath;
             pendingPlayOnLoaded = false;
+            pendingPreviewOnLoaded = false;
             pendingLoop = false;
             pendingLeadInOverrideMs = null;
             loadBgmCoroutine = StartCoroutine(LoadBgmClipCoroutine(normalizedPath, fullPath));
+        }
+
+        /// <summary>
+        /// Memutar preview BGM (bagian PreviewTime) secara loop dan fade-in halus untuk Main Menu atau Song Select.
+        /// </summary>
+        public void PlayPreviewFromStreamingAssets(string relativePath, float previewTimeMs, float volumeFactor = 0.45f)
+        {
+            previewTargetVolume = Mathf.Clamp01(volumeFactor);
+
+            if (string.IsNullOrWhiteSpace(relativePath))
+            {
+                return;
+            }
+
+            string normalizedPath = NormalizeRelativePath(relativePath);
+            if (string.Equals(loadedBgmRelativePath, normalizedPath, StringComparison.OrdinalIgnoreCase) && loadedBgmClip != null)
+            {
+                StartPreviewPlayback(loadedBgmClip, previewTimeMs);
+                return;
+            }
+
+            string fullPath = Path.Combine(Application.streamingAssetsPath, normalizedPath);
+            if (!File.Exists(fullPath))
+            {
+                return;
+            }
+
+            StopBgmPlaybackOnly();
+
+            if (loadBgmCoroutine != null && string.Equals(loadingBgmRelativePath, normalizedPath, StringComparison.OrdinalIgnoreCase))
+            {
+                pendingPlayOnLoaded = false;
+                pendingPreviewOnLoaded = true;
+                pendingPreviewTimeMs = previewTimeMs;
+                return;
+            }
+
+            if (loadBgmCoroutine != null)
+            {
+                StopCoroutine(loadBgmCoroutine);
+                loadBgmCoroutine = null;
+            }
+
+            loadingBgmRelativePath = normalizedPath;
+            pendingPlayOnLoaded = false;
+            pendingPreviewOnLoaded = true;
+            pendingPreviewTimeMs = previewTimeMs;
+            loadBgmCoroutine = StartCoroutine(LoadBgmClipCoroutine(normalizedPath, fullPath));
+        }
+
+        private void StartPreviewPlayback(AudioClip clip, float previewTimeMs)
+        {
+            if (bgmSource == null || clip == null)
+            {
+                return;
+            }
+
+            if (clip.loadState != AudioDataLoadState.Loaded)
+            {
+                clip.LoadAudioData();
+            }
+
+            StopBgmPlaybackOnly();
+            isPreviewPlaying = true;
+            bgmSource.clip = clip;
+            bgmSource.loop = true;
+
+            float previewSec = previewTimeMs > 0f ? previewTimeMs / 1000f : 0f;
+            float maxStartSec = Mathf.Max(0f, clip.length - 1f);
+            bgmSource.time = Mathf.Clamp(previewSec, 0f, maxStartSec);
+            bgmSource.volume = 0f;
+            bgmSource.Play();
         }
 
         /// <summary>
@@ -467,6 +578,7 @@ namespace OsuLowBudget.Gameplay
 
             loadingBgmRelativePath = normalizedPath;
             pendingPlayOnLoaded = true;
+            pendingPreviewOnLoaded = false;
             pendingLoop = loop;
             pendingLeadInOverrideMs = leadInOverrideMs;
             loadBgmCoroutine = StartCoroutine(LoadBgmClipCoroutine(normalizedPath, fullPath));
@@ -501,6 +613,9 @@ namespace OsuLowBudget.Gameplay
             bgmSource.clip = clip;
             bgmSource.loop = loop;
             bgmSource.time = 0f;
+            bgmSource.volume = gameplayBgmVolume;
+            isPreviewPlaying = false;
+            pendingPreviewOnLoaded = false;
 
             float effectiveLeadInMs = leadInOverrideMs ?? leadInMs;
             double leadInSec = Math.Max(0.0, effectiveLeadInMs / 1000.0);
@@ -569,6 +684,7 @@ namespace OsuLowBudget.Gameplay
 
             loadingBgmRelativePath = null;
             pendingPlayOnLoaded = false;
+            pendingPreviewOnLoaded = false;
             StopBgmPlaybackOnly();
         }
 
@@ -576,11 +692,13 @@ namespace OsuLowBudget.Gameplay
         {
             isSongSessionActive = false;
             isPaused = false;
+            isPreviewPlaying = false;
             pausedTimeMs = 0f;
 
             if (bgmSource != null)
             {
                 bgmSource.Stop();
+                bgmSource.volume = gameplayBgmVolume;
             }
         }
 
@@ -641,7 +759,14 @@ namespace OsuLowBudget.Gameplay
                     bool loop = pendingLoop;
                     float? leadInOverride = pendingLeadInOverrideMs;
                     pendingPlayOnLoaded = false;
+                    pendingPreviewOnLoaded = false;
                     PlayBgm(loadedBgmClip, loop, leadInOverride);
+                }
+                else if (pendingPreviewOnLoaded)
+                {
+                    float previewMs = pendingPreviewTimeMs;
+                    pendingPreviewOnLoaded = false;
+                    StartPreviewPlayback(loadedBgmClip, previewMs);
                 }
             }
         }
@@ -752,6 +877,76 @@ namespace OsuLowBudget.Gameplay
         }
 
         /// <summary>
+        /// Memutar SFX welcome saat masuk ke Main Menu.
+        /// </summary>
+        public void PlayWelcomeSound(float volumeScale = 0.75f)
+        {
+            PlayHitSound(welcomeSound, volumeScale);
+        }
+
+        /// <summary>
+        /// Memutar SFX fail saat HP pemain habis di tengah lagu.
+        /// </summary>
+        public void PlayFailSound(float volumeScale = 0.85f)
+        {
+            PlayHitSound(failSound, volumeScale);
+        }
+
+        /// <summary>
+        /// Memutar SFX saat memilih lagu di panel Song Select.
+        /// </summary>
+        public void PlaySelectDifficultySound(float volumeScale = 0.75f)
+        {
+            PlayHitSound(selectDifficultySound, volumeScale);
+        }
+
+        /// <summary>
+        /// Memutar SFX kembali/tutup panel menu.
+        /// </summary>
+        public void PlayMenuBackSound(float volumeScale = 0.75f)
+        {
+            PlayHitSound(menuBackSound, volumeScale);
+        }
+
+        /// <summary>
+        /// Memutar SFX perpisahan saat menekan tombol Exit.
+        /// </summary>
+        public void PlaySeeyaSound(float volumeScale = 0.85f)
+        {
+            PlayHitSound(seeyaSound, volumeScale);
+        }
+
+#if UNITY_EDITOR
+        private void ResolveEditorMenuAndFailClips()
+        {
+            if (welcomeSound == null)
+            {
+                welcomeSound = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Skin/welcome.wav");
+            }
+
+            if (failSound == null)
+            {
+                failSound = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Skin/failsound.wav");
+            }
+
+            if (selectDifficultySound == null)
+            {
+                selectDifficultySound = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Skin/select-difficulty.wav");
+            }
+
+            if (menuBackSound == null)
+            {
+                menuBackSound = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Skin/menuback.wav");
+            }
+
+            if (seeyaSound == null)
+            {
+                seeyaSound = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Skin/seeya.wav");
+            }
+        }
+#endif
+
+        /// <summary>
         /// Memutar SFX hit sound menggunakan clip tertentu tanpa memotong suara lain.
         /// </summary>
         public void PlayHitSound(AudioClip clip, float volumeScale = 1f)
@@ -769,9 +964,10 @@ namespace OsuLowBudget.Gameplay
         /// </summary>
         public void SetBgmVolume(float volume)
         {
+            gameplayBgmVolume = Mathf.Clamp01(volume);
             if (bgmSource != null)
             {
-                bgmSource.volume = Mathf.Clamp01(volume);
+                bgmSource.volume = isPreviewPlaying ? gameplayBgmVolume * previewTargetVolume : gameplayBgmVolume;
             }
         }
 
@@ -784,6 +980,14 @@ namespace OsuLowBudget.Gameplay
             {
                 sfxSource.volume = Mathf.Clamp01(volume);
             }
+        }
+
+        /// <summary>
+        /// Mengatur offset sinkronisasi audio dalam milidetik (-150 ms sampai +150 ms).
+        /// </summary>
+        public void SetAudioOffsetMs(float offsetMs)
+        {
+            audioOffsetMs = Mathf.Clamp(offsetMs, -150f, 150f);
         }
 
         /// <summary>

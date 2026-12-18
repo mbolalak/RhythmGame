@@ -19,6 +19,7 @@ namespace OsuLowBudget.Gameplay
         [SerializeField, Range(0f, 0.95f)] private float menuDimAlpha = 0.38f;
         [SerializeField] private float dimTransitionSpeed = 8f;
 
+        private GameObject backgroundRoot;
         private SpriteRenderer backgroundRenderer;
         private SpriteRenderer dimRenderer;
         private Camera mainCamera;
@@ -35,6 +36,9 @@ namespace OsuLowBudget.Gameplay
 
         private void Awake()
         {
+#if UNITY_EDITOR
+            ResolveEditorFallbackSprite();
+#endif
             EnsureRenderers();
             ApplyFallbackBackground();
         }
@@ -70,6 +74,12 @@ namespace OsuLowBudget.Gameplay
             {
                 Destroy(runtimeDimTexture);
                 runtimeDimTexture = null;
+            }
+
+            if (backgroundRoot != null)
+            {
+                Destroy(backgroundRoot);
+                backgroundRoot = null;
             }
         }
 
@@ -121,6 +131,8 @@ namespace OsuLowBudget.Gameplay
             FitToCamera(force: true);
         }
 
+        public float GameplayDimAlpha => gameplayDimAlpha;
+
         /// <summary>
         /// Mengatur tingkat kegelapan (dim) saat gameplay berlangsung.
         /// </summary>
@@ -131,13 +143,19 @@ namespace OsuLowBudget.Gameplay
 
         private void EnsureRenderers()
         {
+            if (backgroundRoot == null)
+            {
+                GameObject existingRoot = GameObject.Find("BackgroundRoot");
+                backgroundRoot = existingRoot != null ? existingRoot : new GameObject("BackgroundRoot");
+            }
+
             if (backgroundRenderer == null)
             {
-                Transform existingBg = transform.Find("BeatmapBackground");
+                Transform existingBg = backgroundRoot.transform.Find("BeatmapBackground");
                 GameObject bgObj = existingBg != null
                     ? existingBg.gameObject
                     : new GameObject("BeatmapBackground", typeof(SpriteRenderer));
-                bgObj.transform.SetParent(transform, false);
+                bgObj.transform.SetParent(backgroundRoot.transform, false);
                 bgObj.transform.position = new Vector3(0f, 0f, 2f);
 
                 backgroundRenderer = bgObj.GetComponent<SpriteRenderer>();
@@ -146,11 +164,11 @@ namespace OsuLowBudget.Gameplay
 
             if (dimRenderer == null)
             {
-                Transform existingDim = transform.Find("BackgroundDimOverlay");
+                Transform existingDim = backgroundRoot.transform.Find("BackgroundDimOverlay");
                 GameObject dimObj = existingDim != null
                     ? existingDim.gameObject
                     : new GameObject("BackgroundDimOverlay", typeof(SpriteRenderer));
-                dimObj.transform.SetParent(transform, false);
+                dimObj.transform.SetParent(backgroundRoot.transform, false);
                 dimObj.transform.position = new Vector3(0f, 0f, 1.5f);
 
                 dimRenderer = dimObj.GetComponent<SpriteRenderer>();
@@ -172,6 +190,19 @@ namespace OsuLowBudget.Gameplay
                 dimRenderer.color = new Color(0f, 0f, 0f, currentDimAlpha);
             }
         }
+
+#if UNITY_EDITOR
+        private void ResolveEditorFallbackSprite()
+        {
+            if (defaultBackgroundSprite != null)
+            {
+                return;
+            }
+
+            defaultBackgroundSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Skin/menu-background.jpg")
+                ?? UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/OsuResources/Backgrounds/menu-background-1.jpg");
+        }
+#endif
 
         private void ApplyFallbackBackground()
         {

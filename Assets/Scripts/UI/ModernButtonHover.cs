@@ -125,9 +125,16 @@ namespace OsuLowBudget.UI
             }
 
             lastHoverSfxTime = Time.unscaledTime;
-            if (sfxSource != null && hoverClip != null)
+            if (hoverClip != null)
             {
-                PlayOptionalClip(hoverClip);
+                if (sfxSource != null)
+                {
+                    PlayOptionalClip(hoverClip);
+                }
+                else if (AudioManager.Instance != null)
+                {
+                    AudioManager.Instance.PlayHitSound(hoverClip, 0.55f);
+                }
             }
             else if (AudioManager.Instance != null)
             {
@@ -155,9 +162,16 @@ namespace OsuLowBudget.UI
             }
 
             isPressed = true;
-            if (sfxSource != null && clickClip != null)
+            if (clickClip != null)
             {
-                PlayOptionalClip(clickClip);
+                if (sfxSource != null)
+                {
+                    PlayOptionalClip(clickClip);
+                }
+                else if (AudioManager.Instance != null)
+                {
+                    AudioManager.Instance.PlayHitSound(clickClip, 0.8f);
+                }
             }
             else if (AudioManager.Instance != null)
             {
@@ -193,6 +207,25 @@ namespace OsuLowBudget.UI
         {
             isHovered = false;
             isPressed = false;
+        }
+
+        /// <summary>
+        /// Mengatur clip hover dan klik khusus untuk tombol UI tertentu (misalnya tombol Pause).
+        /// </summary>
+        public void ConfigureAudioOverrides(AudioClip customHoverClip, AudioClip customClickClip)
+        {
+            hoverClip = customHoverClip;
+            clickClip = customClickClip;
+        }
+
+        /// <summary>
+        /// Menyesuaikan parameter animasi skala dan offset horizontal tombol saat hover/tekan.
+        /// </summary>
+        public void ConfigureHoverAnimation(float scale, float pressed, float offsetX)
+        {
+            hoverScale = scale;
+            pressedScale = pressed;
+            hoverOffsetX = offsetX;
         }
 
         /// <summary>

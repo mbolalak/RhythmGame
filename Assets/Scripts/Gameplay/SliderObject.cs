@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 namespace OsuLowBudget.Gameplay
@@ -29,6 +30,7 @@ namespace OsuLowBudget.Gameplay
         [SerializeField] private float borderWidth = 0.86f;
         [SerializeField] private Color borderColor = new Color(1f, 1f, 1f, 0.92f);
         [SerializeField] private Sprite reverseArrowSprite;
+        [SerializeField] private Sprite sliderFollowCircleSprite;
 
         [Header("Approach & Timing")]
         [SerializeField] private float approachStartScale = 3f;
@@ -66,6 +68,9 @@ namespace OsuLowBudget.Gameplay
         private SpriteRenderer ballRenderer;
         private SpriteRenderer approachRenderer;
         private SpriteRenderer reverseRenderer;
+        private Transform followRingTransform;
+        private SpriteRenderer followRingRenderer;
+        private TextMeshPro headComboNumberText;
 
         private Vector3 followBallBaseScale = new Vector3(0.55f, 0.55f, 1f);
         private Color lineStartBaseColor = new Color(0.16f, 0.22f, 0.36f, 0.90f);
@@ -189,6 +194,19 @@ namespace OsuLowBudget.Gameplay
         }
 
         /// <summary>
+        /// Menampilkan nomor urutan combo di tengah SliderHead.
+        /// </summary>
+        public void ConfigureComboNumber(int comboNumber)
+        {
+            if (sliderHead == null)
+            {
+                return;
+            }
+
+            headComboNumberText = TargetCircle.EnsureComboNumberText(sliderHead, headComboNumberText, comboNumber, sortingOrderBase + 6);
+        }
+
+        /// <summary>
         /// Mengatur urutan sorting 8-layer per note agar slider awal tampil di atas slider berikutnya.
         /// </summary>
         public void SetSortingOrderBase(int baseOrder)
@@ -242,6 +260,16 @@ namespace OsuLowBudget.Gameplay
             if (approachRenderer != null)
             {
                 approachRenderer.sortingOrder = sortingOrderBase + 7;
+            }
+
+            if (followRingRenderer != null)
+            {
+                followRingRenderer.sortingOrder = sortingOrderBase + 6;
+            }
+
+            if (headComboNumberText != null)
+            {
+                headComboNumberText.sortingOrder = sortingOrderBase + 6;
             }
         }
 
@@ -434,12 +462,62 @@ namespace OsuLowBudget.Gameplay
                 {
                     followBallBaseScale = followBall.localScale;
                 }
+
+                EnsureFollowRing();
             }
 
             if (approachCircle != null && approachRenderer == null)
             {
                 approachRenderer = approachCircle.GetComponent<SpriteRenderer>();
             }
+        }
+
+        private void EnsureFollowRing()
+        {
+            if (followBall == null)
+            {
+                return;
+            }
+
+            if (followRingSpriteFallback() == null)
+            {
+                return;
+            }
+
+            if (followRingTransform == null)
+            {
+                Transform existingRing = followBall.Find("FollowRing");
+                GameObject ringObj = existingRing != null
+                    ? existingRing.gameObject
+                    : new GameObject("FollowRing", typeof(SpriteRenderer));
+                if (existingRing == null)
+                {
+                    ringObj.transform.SetParent(followBall, false);
+                }
+
+                followRingTransform = ringObj.transform;
+                followRingTransform.localPosition = Vector3.zero;
+                followRingTransform.localScale = Vector3.one * 1.15f;
+                followRingRenderer = ringObj.GetComponent<SpriteRenderer>();
+            }
+
+            if (followRingRenderer != null)
+            {
+                followRingRenderer.sprite = sliderFollowCircleSprite;
+                followRingRenderer.color = new Color(1f, 1f, 1f, 0.25f);
+                followRingRenderer.sortingOrder = sortingOrderBase + 6;
+            }
+        }
+
+        private Sprite followRingSpriteFallback()
+        {
+#if UNITY_EDITOR
+            if (sliderFollowCircleSprite == null)
+            {
+                sliderFollowCircleSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Skin/sliderfollowcircle.png");
+            }
+#endif
+            return sliderFollowCircleSprite;
         }
 
         /// <summary>
@@ -669,6 +747,11 @@ namespace OsuLowBudget.Gameplay
             if (sliderHead != null && sliderHead.gameObject.activeSelf)
             {
                 sliderHead.gameObject.SetActive(false);
+            }
+
+            if (headComboNumberText != null && headComboNumberText.gameObject.activeSelf)
+            {
+                headComboNumberText.gameObject.SetActive(false);
             }
         }
 
@@ -999,6 +1082,17 @@ namespace OsuLowBudget.Gameplay
             float targetMult = isTracking ? trackingBallScaleMultiplier : 1f;
             float t = 1f - Mathf.Exp(-18f * Time.deltaTime);
             followBall.localScale = Vector3.Lerp(followBall.localScale, followBallBaseScale * targetMult, t);
+
+            if (followRingTransform != null && followRingRenderer != null)
+            {
+                float targetRingScale = isTracking ? 2.15f : 1.15f;
+                float targetRingAlpha = isTracking ? 0.95f : 0.25f;
+                followRingTransform.localScale = Vector3.Lerp(followRingTransform.localScale, Vector3.one * targetRingScale, t);
+
+                Color rc = followRingRenderer.color;
+                rc.a = Mathf.Lerp(rc.a, targetRingAlpha, t);
+                followRingRenderer.color = rc;
+            }
         }
 
         private bool IsCursorWithinSliderHead(float currentTimeMs)
@@ -1092,6 +1186,20 @@ namespace OsuLowBudget.Gameplay
                 Color c = ballBaseColor;
                 c.a = ballBaseColor.a * alphaFactor;
                 ballRenderer.color = c;
+            }
+
+            if (followRingRenderer != null && followRingTransform != null && followRingTransform.gameObject.activeInHierarchy)
+            {
+                Color rc = followRingRenderer.color;
+                rc.a *= alphaFactor;
+                followRingRenderer.color = rc;
+            }
+
+            if (headComboNumberText != null && headComboNumberText.gameObject.activeInHierarchy)
+            {
+                Color nc = headComboNumberText.color;
+                nc.a = alphaFactor;
+                headComboNumberText.color = nc;
             }
 
             if (progress >= 1f)

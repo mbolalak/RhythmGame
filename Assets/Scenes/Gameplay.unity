@@ -1995,6 +1995,35 @@ MonoBehaviour:
   resultAccuracyText: {fileID: 455187234}
   resultGradeText: {fileID: 1916146622}
   resultJudgmentsText: {fileID: 875994017}
+  rankingPanelSprite: {fileID: 21300000, guid: 960eac6e6fed5434d8210a065b0f1b54, type: 3}
+  gradeXSprite: {fileID: 21300000, guid: 63f991c7a0a7da344b5092190e053017, type: 3}
+  gradeSSprite: {fileID: 21300000, guid: 6e921f770eaceba4f96b2315a3610c21, type: 3}
+  gradeASprite: {fileID: 21300000, guid: 3c975b2b451e91046b69c59a659c3429, type: 3}
+  gradeBSprite: {fileID: 21300000, guid: 346ec02c12b688d4db7534f7c746f163, type: 3}
+  gradeCSprite: {fileID: 21300000, guid: 8afbfebfb5afb0d468fadbff1751940c, type: 3}
+  gradeDSprite: {fileID: 21300000, guid: c93cd7396864be140a9b50283eb0cd2b, type: 3}
+  rankingPerfectSprite: {fileID: 21300000, guid: b43c49cd4f0662e4190396fc10977d6b, type: 3}
+  rankingRetrySprite: {fileID: 21300000, guid: 5b92cda82697250479e39777a535fbab, type: 3}
+  applauseSound: {fileID: 8300000, guid: 6efd08ee5cb613d46bf33daa2cf69791, type: 3}
+  pauseOverlaySprite: {fileID: 21300000, guid: a8b104b24f0697d44aa3eefb64a6fc18, type: 3}
+  failBackgroundSprite: {fileID: 21300000, guid: aac960316fb03d54391db4e26977bb8f, type: 3}
+  pauseHoverSound: {fileID: 8300000, guid: 3035ef1b0746d734694aa0d99986156a, type: 3}
+  pauseContinueClickSound: {fileID: 8300000, guid: 2fd57af155fe08148b1ced5d8a0e20ec, type: 3}
+  pauseRetryClickSound: {fileID: 8300000, guid: b381bf83a075f1f49b7a89da4f8932f5, type: 3}
+  pauseBackClickSound: {fileID: 8300000, guid: 24159def04024ec4485dadaa1a694770, type: 3}
+  menuSnowSprite: {fileID: 21300000, guid: b70b4521b38ef7941911d339af4cb96f, type: 3}
+  count3Sprite: {fileID: 21300000, guid: 05ac570fe3b2b4e48a166669dce05e32, type: 3}
+  count2Sprite: {fileID: 21300000, guid: 79c8823d4f6ff0e428ccf559dfd72a7a, type: 3}
+  count1Sprite: {fileID: 21300000, guid: 78e48ee81d76bce4b931285470d850df, type: 3}
+  goSprite: {fileID: 21300000, guid: 59f1c463d491e3d41be4ae719b174bd0, type: 3}
+  count3Sound: {fileID: 8300000, guid: cd3af8a5095c6cf49b1af3f944b9ad1b, type: 3}
+  count2Sound: {fileID: 8300000, guid: 35ad5885d6fa3cb488f3ae44a0efe0d2, type: 3}
+  count1Sound: {fileID: 8300000, guid: 19f5cdf0caef656469259507d374a64c, type: 3}
+  goSound: {fileID: 8300000, guid: 4ad22fa1021dfc74bb683537ec5263f3, type: 3}
+  songSelectTopSprite: {fileID: 21300000, guid: 52db476829c24388a1497186d95f464c, type: 3}
+  songSelectBottomSprite: {fileID: 21300000, guid: 54e4fe2be23347558e200e5c48caba62, type: 3}
+  songCardBgSprite: {fileID: 21300000, guid: 1219f69442c54f109b6ab507e7760c96, type: 3}
+  progressPieSprite: {fileID: 21300000, guid: b1dc18661d5f3364094e8e4633e8d573, type: 3}
 --- !u!114 &908697993
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2007,7 +2036,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d208a0b1024280342a8e0f4a63a5090a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OsuLowBudget.Gameplay.TargetSpawner
-  beatmapRelativePath: Songs/Renai Circulation/beatmap.osu
+  beatmapRelativePath: Songs/Fallen Down/toby fox - Fallen Down (Kyrian) [Normal].osu
   approachTimeMs: 800
   audioManager: {fileID: 908697994}
   bgmAudioSource: {fileID: 0}
@@ -2047,6 +2076,11 @@ MonoBehaviour:
   comboBreakSound: {fileID: 8300000, guid: 40dc353780ae40e58175aee70a4ac8af, type: 3}
   uiHoverSound: {fileID: 8300000, guid: 867900dee8bb41af866d11fd5ecab2fa, type: 3}
   uiClickSound: {fileID: 8300000, guid: 3b25ed65c0ee4ff286ff9b5918ffa1b0, type: 3}
+  welcomeSound: {fileID: 8300000, guid: 872ecdf0da04bc142a1d095c7eb03ac7, type: 3}
+  failSound: {fileID: 8300000, guid: a77a962ba97616943b1f42f891390c61, type: 3}
+  selectDifficultySound: {fileID: 8300000, guid: a2c0eebd457c44c8b65770db36440174, type: 3}
+  menuBackSound: {fileID: 8300000, guid: 87fff7f23a624a84963977e0b423309a, type: 3}
+  seeyaSound: {fileID: 8300000, guid: 24cf99e40fbb4e4da94a33efee5035e9, type: 3}
   leadInMs: 1000
   audioOffsetMs: 0
 --- !u!114 &908697997
@@ -2083,10 +2117,10 @@ MonoBehaviour:
   initialState: 0
   autoShowResultOnBgmEnd: 1
   judgmentPopupPrefab: {fileID: 6432463823616770789, guid: 90b82342e25b1114eb4aee319fde4832, type: 3}
-  perfectPopupSprite: {fileID: 21300000, guid: 5821d77aa4a9a3246bf3003984d36c88, type: 3}
-  greatPopupSprite: {fileID: 21300000, guid: 4d83286ad07671340adfe04441c4545d, type: 3}
-  goodPopupSprite: {fileID: 21300000, guid: 3d05930c4a2c265499070bd4ab009ec9, type: 3}
-  missPopupSprite: {fileID: 21300000, guid: eb3de1cb55942af4ba13806de2f0aaed, type: 3}
+  perfectPopupSprite: {fileID: 21300000, guid: f02a7fb0146c95f4a8fd344df8421912, type: 3}
+  greatPopupSprite: {fileID: 21300000, guid: bcf7942169b36e54f974e12495150ede, type: 3}
+  goodPopupSprite: {fileID: 21300000, guid: ca2b307a1435e52409d69c21c31d6b7e, type: 3}
+  missPopupSprite: {fileID: 21300000, guid: f328dda671960db42a4c992e511c35f5, type: 3}
 --- !u!4 &908697996
 Transform:
   m_ObjectHideFlags: 0

@@ -46,8 +46,34 @@ namespace OsuLowBudget.Editor
         private const string SkinApproachPath = SkinSpritesFolder + "/approachcircle.png";
         private const string SkinReverseArrowPath = SkinSpritesFolder + "/reversearrow.png";
         private const string SkinSliderBallPath = SkinSpritesFolder + "/sliderb0.png";
+        private const string SkinSliderFollowCirclePath = SkinSpritesFolder + "/sliderfollowcircle.png";
         private const string SkinSpinnerCirclePath = SkinSpritesFolder + "/spinner-circle.png";
         private const string SkinDefaultBgPath = SkinSpritesFolder + "/menu-background.jpg";
+
+        private const string SkinUiFolder = SkinSpritesFolder + "/UI";
+        private const string SkinRankingPanelPath = SkinUiFolder + "/ranking-panel.png";
+        private const string SkinRankingXPath = SkinUiFolder + "/ranking-X.png";
+        private const string SkinRankingSPath = SkinUiFolder + "/ranking-S.png";
+        private const string SkinRankingAPath = SkinUiFolder + "/ranking-A.png";
+        private const string SkinRankingBPath = SkinUiFolder + "/ranking-B.png";
+        private const string SkinRankingCPath = SkinUiFolder + "/ranking-C.png";
+        private const string SkinRankingDPath = SkinUiFolder + "/ranking-D.png";
+        private const string SkinRankingPerfectPath = SkinUiFolder + "/ranking-perfect.png";
+        private const string SkinRankingRetryPath = SkinUiFolder + "/ranking-retry.png";
+        private const string SkinPauseOverlayPath = SkinUiFolder + "/pause-overlay.png";
+        private const string SkinFailBackgroundPath = SkinUiFolder + "/fail-background.png";
+        private const string SkinMenuSnowPath = SkinUiFolder + "/menu-snow.png";
+        private const string SkinCount3Path = SkinUiFolder + "/count3.png";
+        private const string SkinCount2Path = SkinUiFolder + "/count2.png";
+        private const string SkinCount1Path = SkinUiFolder + "/count1.png";
+        private const string SkinGoPath = SkinUiFolder + "/go.png";
+        private const string SkinHit300Path = SkinUiFolder + "/hit300.png";
+        private const string SkinHit100Path = SkinUiFolder + "/hit100.png";
+        private const string SkinHit50Path = SkinUiFolder + "/hit50.png";
+        private const string SkinHit0Path = SkinUiFolder + "/hit0.png";
+        private const string SkinSongSelectTopPath = SkinUiFolder + "/songselect-top.png";
+        private const string SkinSongSelectBottomPath = SkinUiFolder + "/songselect-bottom.png";
+        private const string SkinSongCardBgPath = SkinUiFolder + "/menu-button-background.png";
 
         private const string SkinAudioFolder = "Assets/Audio/Skin";
         private const string SkinHitNormalPath = SkinAudioFolder + "/normal-hitnormal.wav";
@@ -57,6 +83,20 @@ namespace OsuLowBudget.Editor
         private const string SkinComboBreakPath = SkinAudioFolder + "/combobreak.wav";
         private const string SkinUiHoverPath = SkinAudioFolder + "/menuclick.mp3";
         private const string SkinUiClickPath = SkinAudioFolder + "/click-short-confirm.wav";
+        private const string SkinWelcomePath = SkinAudioFolder + "/welcome.wav";
+        private const string SkinFailSoundPath = SkinAudioFolder + "/failsound.wav";
+        private const string SkinApplausePath = SkinAudioFolder + "/applause.wav";
+        private const string SkinPauseHoverPath = SkinAudioFolder + "/pause-hover.mp3";
+        private const string SkinPauseContinueClickPath = SkinAudioFolder + "/pause-continue-click.wav";
+        private const string SkinPauseRetryClickPath = SkinAudioFolder + "/pause-retry-click.wav";
+        private const string SkinPauseBackClickPath = SkinAudioFolder + "/pause-back-click.wav";
+        private const string SkinCount3AudioPath = SkinAudioFolder + "/count3s.wav";
+        private const string SkinCount2AudioPath = SkinAudioFolder + "/count2s.wav";
+        private const string SkinCount1AudioPath = SkinAudioFolder + "/count1s.wav";
+        private const string SkinGoAudioPath = SkinAudioFolder + "/gos.wav";
+        private const string SkinSelectDifficultyPath = SkinAudioFolder + "/select-difficulty.wav";
+        private const string SkinMenuBackPath = SkinAudioFolder + "/menuback.wav";
+        private const string SkinSeeyaPath = SkinAudioFolder + "/seeya.wav";
 
         private const string OsuSpritesFolder = "Assets/Sprites/OsuResources";
         private const string OsuDiscSpritePath = OsuSpritesFolder + "/Gameplay/disc.png";
@@ -111,16 +151,17 @@ namespace OsuLowBudget.Editor
             Sprite approachSprite = LoadNormalizedSprite(SkinApproachPath, worldSize: 1.05f, isOpaque: false) ?? osuApproachSprite;
             Sprite reverseArrowSprite = LoadNormalizedSprite(SkinReverseArrowPath, worldSize: 1.43f, isOpaque: false) ?? osuReverseArrowSprite;
             Sprite sliderBallSprite = LoadNormalizedSprite(SkinSliderBallPath, worldSize: 1.23f, isOpaque: false) ?? discSprite;
+            Sprite sliderFollowCircleSprite = LoadNormalizedSprite(SkinSliderFollowCirclePath, worldSize: 1.34f, isOpaque: false);
             Sprite spinnerDiscSprite = LoadNormalizedSprite(SkinSpinnerCirclePath, worldSize: 6.20f, isOpaque: false) ?? discSprite;
             Sprite defaultBgSprite = LoadNormalizedSprite(SkinDefaultBgPath, worldSize: 0f, isOpaque: true) ?? osuDefaultBgSprite;
 
-            Sprite perfectSprite = LoadJudgmentSpriteAsSingle(PerfectSpritePath);
-            Sprite greatSprite = LoadJudgmentSpriteAsSingle(GreatSpritePath);
-            Sprite goodSprite = LoadJudgmentSpriteAsSingle(GoodSpritePath);
-            Sprite missSprite = LoadJudgmentSpriteAsSingle(MissSpritePath);
+            Sprite perfectSprite = AssetDatabase.LoadAssetAtPath<Sprite>(SkinHit300Path) ?? LoadJudgmentSpriteAsSingle(PerfectSpritePath);
+            Sprite greatSprite = AssetDatabase.LoadAssetAtPath<Sprite>(SkinHit100Path) ?? LoadJudgmentSpriteAsSingle(GreatSpritePath);
+            Sprite goodSprite = AssetDatabase.LoadAssetAtPath<Sprite>(SkinHit50Path) ?? LoadJudgmentSpriteAsSingle(GoodSpritePath);
+            Sprite missSprite = AssetDatabase.LoadAssetAtPath<Sprite>(SkinHit0Path) ?? LoadJudgmentSpriteAsSingle(MissSpritePath);
 
             GameObject targetCirclePrefab = CreateOrUpdateTargetCirclePrefab(discSprite, approachSprite, overlaySprite);
-            GameObject sliderObjectPrefab = CreateOrUpdateSliderObjectPrefab(discSprite, approachSprite, overlaySprite, sliderBallSprite, reverseArrowSprite, sliderMaterial);
+            GameObject sliderObjectPrefab = CreateOrUpdateSliderObjectPrefab(discSprite, approachSprite, overlaySprite, sliderBallSprite, sliderFollowCircleSprite, reverseArrowSprite, sliderMaterial);
             GameObject spinnerObjectPrefab = CreateOrUpdateSpinnerObjectPrefab(spinnerDiscSprite, overlaySprite, approachSprite, spinnerGlowSprite);
             JudgmentPopup judgmentPopupPrefab = CreateOrUpdateJudgmentPopupPrefab();
             AssetDatabase.SaveAssets();
@@ -296,6 +337,7 @@ namespace OsuLowBudget.Editor
             Sprite ringSprite,
             Sprite ringGlowSprite,
             Sprite followBallSprite,
+            Sprite sliderFollowCircleSprite,
             Sprite reverseArrowSprite,
             Material sliderMaterial)
         {
@@ -385,6 +427,11 @@ namespace OsuLowBudget.Editor
             if (reverseArrowSprite != null)
             {
                 serializedSlider.FindProperty("reverseArrowSprite").objectReferenceValue = reverseArrowSprite;
+            }
+
+            if (sliderFollowCircleSprite != null)
+            {
+                serializedSlider.FindProperty("sliderFollowCircleSprite").objectReferenceValue = sliderFollowCircleSprite;
             }
 
             serializedSlider.FindProperty("approachEndScale").floatValue = 1f;
@@ -626,6 +673,11 @@ namespace OsuLowBudget.Editor
             AssignAudioClipWithFallback(serialized, "comboBreakSound", SkinComboBreakPath, OsuComboBreakPath);
             AssignAudioClipWithFallback(serialized, "uiHoverSound", SkinUiHoverPath, OsuUiHoverPath);
             AssignAudioClipWithFallback(serialized, "uiClickSound", SkinUiClickPath, OsuUiClickPath);
+            AssignAudioClipWithFallback(serialized, "welcomeSound", SkinWelcomePath, string.Empty);
+            AssignAudioClipWithFallback(serialized, "failSound", SkinFailSoundPath, string.Empty);
+            AssignAudioClipWithFallback(serialized, "selectDifficultySound", SkinSelectDifficultyPath, string.Empty);
+            AssignAudioClipWithFallback(serialized, "menuBackSound", SkinMenuBackPath, string.Empty);
+            AssignAudioClipWithFallback(serialized, "seeyaSound", SkinSeeyaPath, string.Empty);
             serialized.ApplyModifiedProperties();
         }
 
@@ -1084,7 +1136,53 @@ namespace OsuLowBudget.Editor
             serialized.FindProperty("resultAccuracyText").objectReferenceValue = resultAccuracyText;
             serialized.FindProperty("resultGradeText").objectReferenceValue = resultGradeText;
             serialized.FindProperty("resultJudgmentsText").objectReferenceValue = resultJudgmentsText;
+
+            AssignSpriteIfExists(serialized, "rankingPanelSprite", SkinRankingPanelPath);
+            AssignSpriteIfExists(serialized, "gradeXSprite", SkinRankingXPath);
+            AssignSpriteIfExists(serialized, "gradeSSprite", SkinRankingSPath);
+            AssignSpriteIfExists(serialized, "gradeASprite", SkinRankingAPath);
+            AssignSpriteIfExists(serialized, "gradeBSprite", SkinRankingBPath);
+            AssignSpriteIfExists(serialized, "gradeCSprite", SkinRankingCPath);
+            AssignSpriteIfExists(serialized, "gradeDSprite", SkinRankingDPath);
+            AssignSpriteIfExists(serialized, "rankingPerfectSprite", SkinRankingPerfectPath);
+            AssignSpriteIfExists(serialized, "rankingRetrySprite", SkinRankingRetryPath);
+            AssignAudioClipWithFallback(serialized, "applauseSound", SkinApplausePath, string.Empty);
+
+            AssignSpriteIfExists(serialized, "pauseOverlaySprite", SkinPauseOverlayPath);
+            AssignSpriteIfExists(serialized, "failBackgroundSprite", SkinFailBackgroundPath);
+            AssignAudioClipWithFallback(serialized, "pauseHoverSound", SkinPauseHoverPath, string.Empty);
+            AssignAudioClipWithFallback(serialized, "pauseContinueClickSound", SkinPauseContinueClickPath, string.Empty);
+            AssignAudioClipWithFallback(serialized, "pauseRetryClickSound", SkinPauseRetryClickPath, string.Empty);
+            AssignAudioClipWithFallback(serialized, "pauseBackClickSound", SkinPauseBackClickPath, string.Empty);
+
+            AssignSpriteIfExists(serialized, "menuSnowSprite", SkinMenuSnowPath);
+            AssignSpriteIfExists(serialized, "count3Sprite", SkinCount3Path);
+            AssignSpriteIfExists(serialized, "count2Sprite", SkinCount2Path);
+            AssignSpriteIfExists(serialized, "count1Sprite", SkinCount1Path);
+            AssignSpriteIfExists(serialized, "goSprite", SkinGoPath);
+            AssignAudioClipWithFallback(serialized, "count3Sound", SkinCount3AudioPath, string.Empty);
+            AssignAudioClipWithFallback(serialized, "count2Sound", SkinCount2AudioPath, string.Empty);
+            AssignAudioClipWithFallback(serialized, "count1Sound", SkinCount1AudioPath, string.Empty);
+            AssignAudioClipWithFallback(serialized, "goSound", SkinGoAudioPath, string.Empty);
+
+            AssignSpriteIfExists(serialized, "songSelectTopSprite", SkinSongSelectTopPath);
+            AssignSpriteIfExists(serialized, "songSelectBottomSprite", SkinSongSelectBottomPath);
+            AssignSpriteIfExists(serialized, "songCardBgSprite", SkinSongCardBgPath);
+            AssignSpriteIfExists(serialized, "progressPieSprite", CircleSpritePath);
             serialized.ApplyModifiedProperties();
+        }
+
+        private static void AssignSpriteIfExists(SerializedObject serialized, string propertyName, string assetPath)
+        {
+            Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+            if (sprite != null)
+            {
+                SerializedProperty prop = serialized.FindProperty(propertyName);
+                if (prop != null)
+                {
+                    prop.objectReferenceValue = sprite;
+                }
+            }
         }
 
         private static void WireMainMenuPlayButton(GameObject mainMenuPanel, GameManager gameManager)

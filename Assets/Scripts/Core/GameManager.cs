@@ -1,12 +1,15 @@
+using System.Collections;
 using UnityEngine;
 
 namespace OsuLowBudget.Gameplay
 {
     public enum GameState
     {
-        Menu,
-        Playing,
-        Result
+        Menu = 0,
+        Playing = 1,
+        Result = 2,
+        Paused = 3,
+        Failed = 4
     }
 
     /// <summary>
@@ -14,6 +17,13 @@ namespace OsuLowBudget.Gameplay
     /// </summary>
     public class GameManager : MonoBehaviour
     {
+        public const string PrefBgmVolume = "Osu_BgmVol";
+        public const string PrefSfxVolume = "Osu_SfxVol";
+        public const string PrefBgDim = "Osu_BgDim";
+        public const string PrefAudioOffsetMs = "Osu_AudioOffsetMs";
+        public const string PrefCursorScale = "Osu_CursorScale";
+        public const string PrefNoFail = "Osu_NoFail";
+
         public static GameManager Instance { get; private set; }
 
         [Header("Scene References")]
@@ -28,6 +38,7 @@ namespace OsuLowBudget.Gameplay
         [Header("Scoring")]
         [SerializeField, Range(2, 6)] private int difficultyMultiplier = 3;
         [SerializeField] private int comboBreakSfxThreshold = 10;
+        [SerializeField] private bool enableFail = true;
 
         [Header("Judgment Popup")]
         [SerializeField] private JudgmentPopup judgmentPopupPrefab;
@@ -41,6 +52,8 @@ namespace OsuLowBudget.Gameplay
         public int Combo { get; private set; }
         public int MaxCombo { get; private set; }
         public float Accuracy { get; private set; } = 100f;
+        public float Health { get; private set; } = 100f;
+        public bool EnableFail => enableFail;
 
         public int PerfectCount { get; private set; }
         public int GreatCount { get; private set; }
@@ -48,6 +61,8 @@ namespace OsuLowBudget.Gameplay
         public int MissCount { get; private set; }
 
         private bool bgmStartedInSession;
+        private float currentHpDrainRate = 5f;
+        private Coroutine menuPreviewCoroutine;
 
         /// <summary>
         /// Menginisialisasi instance singleton GameManager.
@@ -63,15 +78,49 @@ namespace OsuLowBudget.Gameplay
             Instance = this;
         }
 
+        private void OnDestroy()
+        {
+            Time.timeScale = 1f;
+        }
+
         /// <summary>
         /// Mengatur state awal permainan dan menyinkronkan tampilan UI.
         /// </summary>
         private void Start()
         {
+            ApplySavedSettings();
             SetState(initialState);
             if (initialState == GameState.Playing)
             {
                 StartGame();
+            }
+            else if (initialState == GameState.Menu)
+            {
+                float previewDelay = 0f;
+                if (audioManager != null)
+                {
+                    audioManager.PlayWelcomeSound();
+                    previewDelay = audioManager.WelcomeSoundDuration > 0f
+                        ? audioManager.WelcomeSoundDuration + 0.15f
+                        : 0f;
+                }
+
+                menuPreviewCoroutine = StartCoroutine(StartMenuPreviewAfterWelcomeCoroutine(previewDelay));
+            }
+        }
+
+        private IEnumerator StartMenuPreviewAfterWelcomeCoroutine(float delaySeconds)
+        {
+            yield return null;
+            if (delaySeconds > 0f)
+            {
+                yield return new WaitForSecondsRealtime(delaySeconds);
+            }
+
+            menuPreviewCoroutine = null;
+            if (CurrentState == GameState.Menu)
+            {
+                StartMenuPreviewForActiveBeatmap();
             }
         }
 
@@ -80,6 +129,21 @@ namespace OsuLowBudget.Gameplay
         /// </summary>
         private void Update()
         {
+            if (GameplayInput.IsPausePressedThisFrame())
+            {
+                if (CurrentState == GameState.Playing)
+                {
+                    PauseGame();
+                    return;
+                }
+
+                if (CurrentState == GameState.Paused)
+                {
+                    ResumeGame();
+                    return;
+                }
+            }
+
             if (!autoShowResultOnBgmEnd || CurrentState != GameState.Playing || audioManager == null)
             {
                 return;
@@ -93,7 +157,17 @@ namespace OsuLowBudget.Gameplay
             if (audioManager.HasSongStartedPlayback && audioManager.IsBgmPlaying)
             {
                 bgmStartedInSession = true;
-                return;
+            }
+
+            if (audioManager.HasSongStartedPlayback &&
+                (targetSpawner == null || !targetSpawner.HasNoActiveOrPendingNotes))
+            {
+                float drainPerSec = Mathf.Lerp(1.5f, 3.8f, Mathf.Clamp01(currentHpDrainRate / 10f));
+                ApplyHealthDelta(-drainPerSec * Time.deltaTime);
+                if (CurrentState != GameState.Playing)
+                {
+                    return;
+                }
             }
 
             if (bgmStartedInSession && audioManager.HasSongFinished)
@@ -119,6 +193,7 @@ namespace OsuLowBudget.Gameplay
         /// </summary>
         public void StartGame(string beatmapPath)
         {
+            Time.timeScale = 1f;
             ResetStats();
             bgmStartedInSession = false;
             SetState(GameState.Playing);
@@ -139,18 +214,42 @@ namespace OsuLowBudget.Gameplay
                 }
             }
 
+            if (menuPreviewCoroutine != null)
+            {
+                StopCoroutine(menuPreviewCoroutine);
+                menuPreviewCoroutine = null;
+            }
+
+            BeatmapData activeBeatmap = targetSpawner != null ? targetSpawner.CurrentBeatmap : null;
+            currentHpDrainRate = activeBeatmap != null ? activeBeatmap.hpDrainRate : 5f;
+            float approachMs = targetSpawner != null ? targetSpawner.ApproachTimeMs : 800f;
+            float countdownGoTimeMs = 0f;
+
+            if (activeBeatmap != null && activeBeatmap.notes != null && activeBeatmap.notes.Count > 0)
+            {
+                float firstNoteAppearMs = activeBeatmap.notes[0].timeMs - approachMs;
+                // Pastikan GO! (durasi 450ms) selesai sebelum note pertama mulai muncul.
+                countdownGoTimeMs = Mathf.Min(0f, firstNoteAppearMs - 480f);
+            }
+
+            float requiredLeadInMs = -countdownGoTimeMs + 2050f;
+            float beatmapLeadInMs = activeBeatmap != null ? activeBeatmap.audioLeadInMs : 0f;
+            float leadInMs = Mathf.Max(2100f, Mathf.Max(beatmapLeadInMs, requiredLeadInMs));
+
+            if (uiManager != null)
+            {
+                uiManager.ResetCountdown(countdownGoTimeMs);
+                uiManager.ResetHudSessionEffects();
+            }
+
             if (audioManager != null)
             {
-                BeatmapData activeBeatmap = targetSpawner != null ? targetSpawner.CurrentBeatmap : null;
                 if (activeBeatmap != null && !string.IsNullOrWhiteSpace(activeBeatmap.audioRelativePath))
                 {
-                    float? leadInOverride = activeBeatmap.audioLeadInMs > 0f
-                        ? (float?)Mathf.Max(1000f, activeBeatmap.audioLeadInMs)
-                        : null;
                     audioManager.PlayBgmFromStreamingAssets(
                         activeBeatmap.audioRelativePath,
                         loop: false,
-                        leadInOverrideMs: leadInOverride);
+                        leadInOverrideMs: leadInMs);
                 }
                 else
                 {
@@ -162,10 +261,59 @@ namespace OsuLowBudget.Gameplay
         }
 
         /// <summary>
+        /// Menjeda gameplay, membekukan Time.timeScale dan audio BGM, lalu menampilkan Pause Menu.
+        /// </summary>
+        public void PauseGame()
+        {
+            if (CurrentState != GameState.Playing)
+            {
+                return;
+            }
+
+            Time.timeScale = 0f;
+            if (audioManager != null)
+            {
+                audioManager.PauseBgm();
+            }
+
+            SetState(GameState.Paused);
+        }
+
+        /// <summary>
+        /// Melanjutkan gameplay dari kondisi Pause dan menyinkronkan ulang BGM.
+        /// </summary>
+        public void ResumeGame()
+        {
+            if (CurrentState != GameState.Paused)
+            {
+                return;
+            }
+
+            Time.timeScale = 1f;
+            if (audioManager != null)
+            {
+                audioManager.ResumeBgm();
+            }
+
+            SetState(GameState.Playing);
+        }
+
+        /// <summary>
         /// Mengakhiri sesi permainan, menghentikan BGM, dan menampilkan panel Result.
         /// </summary>
         public void EndGame()
         {
+            Time.timeScale = 1f;
+            if (uiManager != null)
+            {
+                uiManager.ResetCountdown();
+            }
+
+            if (targetSpawner != null)
+            {
+                targetSpawner.ResetSpawnState();
+            }
+
             if (audioManager != null)
             {
                 audioManager.StopBgm();
@@ -179,12 +327,101 @@ namespace OsuLowBudget.Gameplay
         /// </summary>
         public void ReturnToMenu()
         {
+            Time.timeScale = 1f;
+            if (menuPreviewCoroutine != null)
+            {
+                StopCoroutine(menuPreviewCoroutine);
+                menuPreviewCoroutine = null;
+            }
+
+            if (uiManager != null)
+            {
+                uiManager.ResetCountdown();
+            }
+
+            if (targetSpawner != null)
+            {
+                targetSpawner.ResetSpawnState();
+            }
+
             if (audioManager != null)
             {
                 audioManager.StopBgm();
             }
 
             SetState(GameState.Menu);
+            StartMenuPreviewForActiveBeatmap();
+        }
+
+        /// <summary>
+        /// Menggagal-kan sesi saat HP habis dan menampilkan Fail Screen.
+        /// </summary>
+        public void FailGame()
+        {
+            if (CurrentState != GameState.Playing)
+            {
+                return;
+            }
+
+            Time.timeScale = 1f;
+            if (uiManager != null)
+            {
+                uiManager.ResetCountdown();
+            }
+
+            if (targetSpawner != null)
+            {
+                targetSpawner.ResetSpawnState();
+            }
+
+            if (audioManager != null)
+            {
+                audioManager.StopBgm();
+                audioManager.PlayFailSound();
+            }
+
+            SetState(GameState.Failed);
+        }
+
+        /// <summary>
+        /// Memilih beatmap dari Song Select, memperbarui background, dan memutar preview chorus-nya di Main Menu.
+        /// </summary>
+        public void SelectBeatmap(string beatmapRelativePath)
+        {
+            if (string.IsNullOrWhiteSpace(beatmapRelativePath) || targetSpawner == null)
+            {
+                return;
+            }
+
+            if (menuPreviewCoroutine != null)
+            {
+                StopCoroutine(menuPreviewCoroutine);
+                menuPreviewCoroutine = null;
+            }
+
+            targetSpawner.LoadBeatmap(beatmapRelativePath);
+            if (CurrentState == GameState.Menu)
+            {
+                StartMenuPreviewForActiveBeatmap();
+            }
+        }
+
+        private void StartMenuPreviewForActiveBeatmap()
+        {
+            if (audioManager == null || targetSpawner == null)
+            {
+                return;
+            }
+
+            BeatmapData activeBeatmap = targetSpawner.CurrentBeatmap;
+            if (activeBeatmap == null || string.IsNullOrWhiteSpace(activeBeatmap.audioRelativePath))
+            {
+                return;
+            }
+
+            audioManager.PlayPreviewFromStreamingAssets(
+                activeBeatmap.audioRelativePath,
+                activeBeatmap.previewTimeMs);
         }
 
         /// <summary>
@@ -208,6 +445,14 @@ namespace OsuLowBudget.Gameplay
                 uiManager.ShowHUD();
                 RefreshHud();
             }
+            else if (newState == GameState.Paused)
+            {
+                uiManager.ShowPause();
+            }
+            else if (newState == GameState.Failed)
+            {
+                uiManager.ShowFail();
+            }
             else if (newState == GameState.Result)
             {
                 uiManager.ShowResult(
@@ -220,6 +465,48 @@ namespace OsuLowBudget.Gameplay
                     GoodCount,
                     MissCount);
             }
+        }
+
+        /// <summary>
+        /// Mengatur aktif/tidaknya kondisi gagal (HP = 0) saat bermain.
+        /// </summary>
+        public void SetEnableFail(bool enabled)
+        {
+            enableFail = enabled;
+        }
+
+        /// <summary>
+        /// Membaca preferensi pemain dari PlayerPrefs dan menerapkannya ke audio, background, kursor, dan No-Fail.
+        /// </summary>
+        public void ApplySavedSettings()
+        {
+            float bgmVol = PlayerPrefs.GetFloat(PrefBgmVolume, 1f);
+            float sfxVol = PlayerPrefs.GetFloat(PrefSfxVolume, 1f);
+            float bgDim = PlayerPrefs.GetFloat(PrefBgDim, 0.72f);
+            float audioOffset = PlayerPrefs.GetFloat(PrefAudioOffsetMs, 0f);
+            float cursorScale = PlayerPrefs.GetFloat(PrefCursorScale, 1f);
+            bool noFail = PlayerPrefs.GetInt(PrefNoFail, 0) != 0;
+
+            if (audioManager != null)
+            {
+                audioManager.SetBgmVolume(bgmVol);
+                audioManager.SetSfxVolume(sfxVol);
+                audioManager.SetAudioOffsetMs(audioOffset);
+            }
+
+            BackgroundController bgController = FindAnyObjectByType<BackgroundController>();
+            if (bgController != null)
+            {
+                bgController.SetGameplayDim(bgDim);
+            }
+
+            CursorTrailController cursorController = FindAnyObjectByType<CursorTrailController>();
+            if (cursorController != null)
+            {
+                cursorController.SetCursorScaleMultiplier(cursorScale);
+            }
+
+            SetEnableFail(!noFail);
         }
 
         /// <summary>
@@ -280,10 +567,12 @@ namespace OsuLowBudget.Gameplay
 
                 MissCount++;
                 Combo = 0;
+                ApplyHealthDelta(-Mathf.Lerp(9f, 15f, Mathf.Clamp01(currentHpDrainRate / 10f)));
             }
             else
             {
                 IncrementHitCount(judgment);
+                ApplyHealthDelta(GetHealthGainForJudgment(judgment));
                 if (incrementComboOnHit)
                 {
                     Combo++;
@@ -295,6 +584,11 @@ namespace OsuLowBudget.Gameplay
 
                 int comboMultiplier = Mathf.Max(0, Combo - 1);
                 Score += baseScore + Mathf.RoundToInt(baseScore * (comboMultiplier * difficultyMultiplier / 25f));
+            }
+
+            if (CurrentState != GameState.Playing)
+            {
+                return;
             }
 
             RecalculateAccuracy();
@@ -325,6 +619,7 @@ namespace OsuLowBudget.Gameplay
                 Score += points;
             }
 
+            ApplyHealthDelta(1.8f);
             RefreshHud();
         }
 
@@ -344,6 +639,7 @@ namespace OsuLowBudget.Gameplay
             }
 
             Combo = 0;
+            ApplyHealthDelta(-6.5f);
             RefreshHud();
         }
 
@@ -369,18 +665,54 @@ namespace OsuLowBudget.Gameplay
             Combo = 0;
             MaxCombo = 0;
             Accuracy = 100f;
+            Health = 100f;
             PerfectCount = 0;
             GreatCount = 0;
             GoodCount = 0;
             MissCount = 0;
         }
 
+        private void ApplyHealthDelta(float delta)
+        {
+            Health = Mathf.Clamp(Health + delta, 0f, 100f);
+            if (uiManager != null)
+            {
+                uiManager.UpdateHealth(Health / 100f);
+            }
+
+            if (enableFail && Health <= 0f && CurrentState == GameState.Playing)
+            {
+                FailGame();
+            }
+        }
+
+        private static float GetHealthGainForJudgment(JudgmentType judgment)
+        {
+            switch (judgment)
+            {
+                case JudgmentType.Perfect:
+                    return 5.5f;
+                case JudgmentType.Great:
+                    return 2.5f;
+                case JudgmentType.Good:
+                    return 0.5f;
+                default:
+                    return 0f;
+            }
+        }
+
         /// <summary>
-        /// Menghitung grade akhir (S, A, B, atau C) berdasarkan akurasi dan jumlah miss.
+        /// Menghitung grade akhir (SS, S, A, B, C, atau D) berdasarkan akurasi dan jumlah miss.
         /// </summary>
         public string CalculateGrade()
         {
-            if (Accuracy >= 95f && MissCount == 0)
+            int totalHits = PerfectCount + GreatCount + GoodCount;
+            if (Accuracy >= 99.99f && MissCount == 0 && totalHits > 0)
+            {
+                return "SS";
+            }
+
+            if (Accuracy >= 95f && MissCount == 0 && totalHits > 0)
             {
                 return "S";
             }
@@ -395,7 +727,12 @@ namespace OsuLowBudget.Gameplay
                 return "B";
             }
 
-            return "C";
+            if (Accuracy >= 70f)
+            {
+                return "C";
+            }
+
+            return "D";
         }
 
         /// <summary>
@@ -497,6 +834,7 @@ namespace OsuLowBudget.Gameplay
             if (uiManager != null)
             {
                 uiManager.UpdateHUD(Score, Combo, Accuracy);
+                uiManager.UpdateHealth(Health / 100f);
             }
         }
     }
