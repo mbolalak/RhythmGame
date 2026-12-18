@@ -56,12 +56,12 @@ namespace OsuLowBudget.Gameplay
 
             if (gameManager == null)
             {
-                gameManager = GameManager.Instance != null ? GameManager.Instance : FindFirstObjectByType<GameManager>();
+                gameManager = GameManager.Instance != null ? GameManager.Instance : FindAnyObjectByType<GameManager>();
             }
 
             if (audioManager == null)
             {
-                audioManager = FindFirstObjectByType<AudioManager>();
+                audioManager = FindAnyObjectByType<AudioManager>();
             }
 
             if (approachCircle != null)

@@ -204,6 +204,20 @@ namespace OsuLowBudget.Gameplay
         }
 
         /// <summary>
+        /// Menambahkan skor tracking berkala (misalnya dari SliderObject) dan memperbarui HUD.
+        /// </summary>
+        public void AddTrackingScore(int points)
+        {
+            if (CurrentState != GameState.Playing || points <= 0)
+            {
+                return;
+            }
+
+            Score += points;
+            RefreshHud();
+        }
+
+        /// <summary>
         /// Mengatur ulang seluruh statistik skor, combo, akurasi, dan jumlah judgment ke nilai awal.
         /// </summary>
         public void ResetStats()

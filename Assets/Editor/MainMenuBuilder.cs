@@ -79,7 +79,7 @@ namespace OsuLowBudget.Editor
 
         private static Canvas FindOrCreateCanvas()
         {
-            Canvas canvas = UnityEngine.Object.FindFirstObjectByType<Canvas>();
+            Canvas canvas = UnityEngine.Object.FindAnyObjectByType<Canvas>();
             if (canvas == null)
             {
                 GameObject canvasObj = new GameObject(
@@ -119,7 +119,7 @@ namespace OsuLowBudget.Editor
 
         private static void EnsureEventSystem()
         {
-            EventSystem existing = UnityEngine.Object.FindFirstObjectByType<EventSystem>();
+            EventSystem existing = UnityEngine.Object.FindAnyObjectByType<EventSystem>();
             if (existing != null)
             {
                 return;

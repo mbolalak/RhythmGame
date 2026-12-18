@@ -131,7 +131,16 @@ namespace OsuLowBudget.Gameplay
 
                 GameObject sliderObj = Instantiate(sliderObjectPrefab, startWorldPos, Quaternion.identity, transform);
                 Vector3 endWorldPos = ConvertOsuToWorldPosition(note.endPosition);
-                ConfigureLinearSliderVisual(sliderObj, startWorldPos, endWorldPos);
+
+                if (sliderObj.TryGetComponent(out SliderObject sliderComponent))
+                {
+                    GameManager resolvedGameManager = gameManager != null ? gameManager : GameManager.Instance;
+                    sliderComponent.Initialize(startWorldPos, endWorldPos, note.timeMs, approachTimeMs, resolvedGameManager, audioManager);
+                }
+                else
+                {
+                    ConfigureLinearSliderVisual(sliderObj, startWorldPos, endWorldPos);
+                }
             }
         }
 
